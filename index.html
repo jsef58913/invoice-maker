@@ -1,59 +1,236 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Invoice Maker</title>
-    <link rel="stylesheet" href="styles.css">
+<html lang="en-GB"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Invoice Maker</title>
+<meta name="claude:search" content="A simple invoice maker for phones. Enter your name, the client, dated lines with prices and your bank details; the total is worked out automatically, your details are remembered, and the invoice saves as an image to your camera roll or as a PDF.">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#eceef1;--bar:#fff;--bd:#c9ccd1;--tx:#111}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15171a;--bar:#1f2226;--bd:#454a52;--tx:#eceef1}}
+:root[data-theme="dark"]{--bg:#15171a;--bar:#1f2226;--bd:#454a52;--tx:#eceef1}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);font-family:Arial,Helvetica,sans-serif;font-size:15px;color:var(--tx)}
+#capture-area{background:#fff;color:#111;max-width:640px;margin:12px auto 0;padding:22px 18px;border-radius:6px}
+input{font:inherit;font-size:16px;color:#111;background:#fff;border:1px solid #b5b8bd;border-radius:4px;padding:7px;width:100%}
+input[type=date]{min-width:0}
+.invoice-number{display:flex;justify-content:center;align-items:center;gap:8px;margin-bottom:20px;font-weight:bold}
+.number-input{width:80px;text-align:center}
+.top-invoice{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.name-address,.bill-to{display:flex;flex-direction:column;gap:8px}
+.bill-to p{margin:0;font-weight:bold}
+.invoice-table{margin:30px 0 8px;border-collapse:collapse;width:100%}
+th,td{border:1px solid #999;padding:5px;text-align:left}
+th{background:#f2f2f2}
+td input{border-color:transparent;padding:6px 4px}
+.c-date{width:150px}.c-price{width:100px}.c-del{width:36px;text-align:center}
+.del{background:none;border:none;color:#a00;font-size:20px;padding:0;cursor:pointer}
+tfoot td{font-weight:bold;font-size:17px;border-top:3px solid #111}
+.please-pay-amount{font-weight:bold;margin:22px 0 10px}
+.bank-details{display:grid;grid-template-columns:150px 1fr;gap:8px;align-items:center}
+.many-thanks{margin:22px 0 4px}
+.capturing input{border-color:transparent!important;background:transparent!important}
+.capturing input::placeholder{color:transparent}
+.tools{max-width:640px;margin:10px auto 0;padding:0 2px;display:flex;gap:8px}
+.tools button{flex:1;padding:10px;border:1px solid var(--bd);background:var(--bar);color:var(--tx);border-radius:6px;font:inherit;cursor:pointer}
+.bar{position:sticky;bottom:0;margin-top:14px;background:var(--bar);border-top:1px solid var(--bd);padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));display:flex;gap:10px;justify-content:center}
+.bar button{flex:1;max-width:300px;padding:14px;border-radius:8px;font:bold 16px Arial,sans-serif;cursor:pointer}
+#save-photo{background:#1F3864;color:#fff;border:none}
+#save-pdf{background:none;color:var(--tx);border:2px solid var(--tx)}
+#m{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;flex-direction:column;align-items:center;z-index:9;padding:calc(12px + env(safe-area-inset-top,0px)) 12px 12px;overflow:auto}
+#m.on{display:flex}
+#m img{width:100%;max-width:640px;background:#fff;border-radius:6px}
+#m p{color:#fff;text-align:center;margin:10px 0}
+#m button{padding:12px 28px;border:none;border-radius:8px;font-weight:bold;background:#fff;color:#1F3864;margin-bottom:20px}
+.bar{flex-wrap:wrap}
+.bar-total{width:100%;text-align:center;font-weight:bold;font-size:18px}
+@media (max-width:600px){
+#capture-area{margin:0;border-radius:0;padding:18px 14px}
+input{min-height:46px}
+.top-invoice{grid-template-columns:1fr}
+.invoice-table,.invoice-table tbody,.invoice-table tfoot,.invoice-table tr,.invoice-table td{display:block;width:auto;border:none}
+.invoice-table thead{display:none}
+.invoice-table tbody tr{display:grid;grid-template-columns:1fr 110px 46px;grid-template-areas:"d p x" "t t t";gap:8px;padding:12px 0;border-top:1px solid #bbb}
+.invoice-table td{padding:0}
+.invoice-table td:nth-child(1){grid-area:d}
+.invoice-table td:nth-child(2){grid-area:t}
+.invoice-table td:nth-child(3){grid-area:p}
+.invoice-table td:nth-child(4){grid-area:x}
+.invoice-table td input{border:1px solid #b5b8bd}
+.invoice-table tfoot tr{display:flex;justify-content:space-between;border-top:3px solid #111;padding-top:10px}
+.invoice-table tfoot td{border:none!important;padding:0}
+.del{font-size:28px;width:46px;height:46px}
+.bank-details{grid-template-columns:1fr;gap:4px}
+.bank-details span{font-size:13px;color:#555;margin-top:8px}
+.rowbtn{padding:14px 8px!important}
+.tools button{padding:14px}
+.bar button{padding:16px}
+}
+</style>
 </head>
-<body id="capture-area">
-    <div class="invoice-number">
-        Invoice #:<input class="number-input" type="text" placeholder="e.g 99">
-    </div> 
-    <div class="top-invoice">
-        <div class="name-address">
-            <input id="title-full-name-input" class="title-full-name-input" type="text" placeholder="e.g Mr Peter Parker"></input>
-            <input id="address-input" class="address-input" type="text" placeholder="e.g 64 Zoo Lane"></input>
-            <input id="postcode-input" class="postcode-input" type="text" placeholder="e.g E14 1LH"></input>
-        </div>
-        <div class="bill-to">
-            <p>BILL TO:</p>
-            <input id="company-name-input" class="company-name-input" type="text" placeholder="e.g Mr Peter Parker"></input>
-            <input class="address-input" type="text" placeholder="e.g 64 Zoo Lane"></input>
-            <input class="postcode-input" type="text" placeholder="e.g E14 1LH"></input>
-        </div>
+<body>
+<div id="capture-area">
+  <div class="invoice-number">Invoice #:<input id="number-input" class="number-input" type="text" inputmode="numeric" placeholder="e.g 99"></div>
+  <div class="top-invoice">
+    <div class="name-address">
+      <input id="title-full-name-input" type="text" placeholder="e.g Mr Peter Parker">
+      <input id="address-input" type="text" placeholder="e.g 64 Zoo Lane">
+      <input id="postcode-input" type="text" placeholder="e.g E14 1LH">
     </div>
-    
-    <table class="invoice-table" id="invoice-table">
-        <tr>
-            <th>Date:</th>
-            <th>Description:</th>
-            <th>Price:</th>
-        </tr>
-        <tr>
-            <td><input class="date-input" type="date" lang="en-GB"></td>
-            <td><input class="desc-input" type="text"></td>
-            <td><input class="price-input" type="number"></td>
-        </tr>
-    </table>
-    <button onclick="addNewTableRow()" data-html2canvas-ignore="true">New Table Row</button>
-    <div class="please-pay">
-        <p id="please-pay-amount" class="please-pay-amount">Please pay _____ into the following bank account:</p>
-        <div class="bank-details">
-            Bank Name:<input class="bank-name-input" id="bank-name-input" type="text">
-            Account Holder Name:<input class="account-holder-name-input" id="account-holder-name-input" type="text">
-            Account:<input class="account-number-input" id="account-number-input" type="text">
-            Sort Code:
-            <input class="sort-code-input" id="sort-code-input" type="text">
-        </div>
-        <p class="many-thanks" id="many-thanks">Many thanks, _____</p>
-        <button id="save-pdf" data-html2canvas-ignore="true">Save as PDF</button>
+    <div class="bill-to">
+      <p>BILL TO:</p>
+      <input id="client-name-input" type="text" placeholder="e.g Mr Peter Parker">
+      <input id="client-address-input" type="text" placeholder="e.g 64 Zoo Lane">
+      <input id="client-postcode-input" type="text" placeholder="e.g E14 1LH">
+    </div>
+  </div>
 
-    </div>
-    
-    <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    
-</body>
- <script src="main.js"></script>
-</html>
+  <table class="invoice-table">
+    <thead><tr><th class="c-date">Date:</th><th>Description:</th><th class="c-price">Price (£):</th><th class="c-del" data-html2canvas-ignore="true"></th></tr></thead>
+    <tbody id="rows"><tr><td><input class="date-input" type="date"></td><td><input class="desc-input" type="text" placeholder="Description (e.g. Plumbing work)" enterkeyhint="next"></td><td><input class="price-input" type="number" inputmode="decimal" step="0.01" placeholder="£ Price"></td><td class="c-del" data-html2canvas-ignore="true"><button class="del" title="Remove row">×</button></td></tr></tbody>
+    <tfoot><tr><td colspan="2" style="text-align:right">Total</td><td colspan="2" id="total-cell">£0.00</td></tr></tfoot>
+  </table>
+  <div data-html2canvas-ignore="true" style="margin-bottom:6px;display:flex;gap:8px"><button id="add-row" class="rowbtn" style="flex:1;padding:10px 8px;font:inherit;cursor:pointer">+ New row</button><button id="copy-row" class="rowbtn" style="flex:1;padding:10px 8px;font:inherit;cursor:pointer">+ Copy previous row</button></div>
+
+  <p id="please-pay-amount" class="please-pay-amount">Please pay _____ into the following bank account:</p>
+  <div class="bank-details">
+    <span>Bank Name:</span><input id="bank-name-input" type="text">
+    <span>Account Holder Name:</span><input id="account-holder-name-input" type="text">
+    <span>Account:</span><input id="account-number-input" type="text" inputmode="numeric">
+    <span>Sort Code:</span><input id="sort-code-input" type="text" inputmode="numeric">
+  </div>
+  <p id="many-thanks" class="many-thanks">Many thanks, _____</p>
+</div>
+
+<div class="tools"><button id="new-invoice">Start new invoice (keeps your details)</button></div>
+<p id="saved-note" style="max-width:640px;margin:8px auto 0;text-align:center;font-size:13px;opacity:.7">✓ Your details are saved on this phone</p>
+<div class="bar"><div id="bar-total" class="bar-total">Total £0.00</div><button id="save-photo">Save to Camera Roll</button><button id="save-pdf">Save as PDF</button></div>
+
+<div id="m"><img id="im" alt="Invoice"><p>Press and hold the image, then tap Add to Photos.</p><button id="mc">Close</button></div>
+
+<!-- html2canvas turns the invoice on screen into a picture; jsPDF puts that picture into a PDF -->
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const rows = $('rows');
+const SAVED = ['number-input','title-full-name-input','address-input','postcode-input','bank-name-input','account-holder-name-input','account-number-input','sort-code-input'];
+const gbp = n => '£' + n.toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});
+
+const addNewTableRow = (d='',t='',p='') => {
+  const tr = document.createElement('tr');
+  tr.innerHTML = '<td><input class="date-input" type="date"></td><td><input class="desc-input" type="text" placeholder="Description (e.g. Plumbing work)" enterkeyhint="next"></td><td><input class="price-input" type="number" inputmode="decimal" step="0.01" placeholder="£ Price"></td><td class="c-del" data-html2canvas-ignore="true"><button class="del" title="Remove row">×</button></td>';
+  tr.querySelector('.date-input').value = d === undefined ? new Date().toISOString().slice(0,10) : d;
+  tr.querySelector('.desc-input').value = t;
+  tr.querySelector('.price-input').value = p;
+  rows.appendChild(tr);
+};
+
+const tallyTotalSum = () => {
+  let sum = 0;
+  document.querySelectorAll('.price-input').forEach(i => sum += parseFloat(i.value) || 0);
+  return sum;
+};
+
+const refresh = () => {
+  const sum = tallyTotalSum();
+  $('total-cell').textContent = gbp(sum);
+  $('bar-total').textContent = 'Total ' + gbp(sum);
+  $('please-pay-amount').textContent = 'Please pay ' + (sum ? gbp(sum) : '_____') + ' into the following bank account:';
+  $('many-thanks').textContent = 'Many thanks, ' + ($('title-full-name-input').value || '_____');
+};
+
+const store = () => {
+  try {
+    const o = {rows: [...rows.children].map(r => [r.querySelector('.date-input').value, r.querySelector('.desc-input').value, r.querySelector('.price-input').value])};
+    SAVED.forEach(k => o[k] = $(k).value);
+    o.client = ['client-name-input','client-address-input','client-postcode-input'].map(k => $(k).value);
+    localStorage.setItem('invoice-v2', JSON.stringify(o));
+    $('saved-note').textContent = '✓ Your details are saved on this phone';
+  } catch(e) {}
+};
+
+const load = () => {
+  let o = null;
+  try { o = JSON.parse(localStorage.getItem('invoice-v2')); } catch(e) {}
+  if (o) {
+    SAVED.forEach(k => { if (o[k] != null) $(k).value = o[k]; });
+    (o.client || []).forEach((v,i) => $(['client-name-input','client-address-input','client-postcode-input'][i]).value = v);
+    (o.rows || []).forEach(r => addNewTableRow(...r));
+  }
+  if (!rows.children.length) addNewTableRow();
+  refresh();
+};
+
+$('add-row').onclick = () => { addNewTableRow(); store(); };
+$('copy-row').onclick = () => {
+  const last = rows.lastElementChild;
+  addNewTableRow('', last ? last.querySelector('.desc-input').value : '', last ? last.querySelector('.price-input').value : '');
+  refresh(); store();
+};
+document.addEventListener('input', () => { refresh(); store(); });
+['change','focusout'].forEach(ev => document.addEventListener(ev, store));
+addEventListener('pagehide', store);
+document.addEventListener('visibilitychange', () => { if (document.hidden) store(); });
+try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch(e) {}
+rows.addEventListener('click', e => {
+  if (e.target.classList.contains('del')) {
+    e.target.closest('tr').remove();
+    if (!rows.children.length) addNewTableRow();
+    refresh(); store();
+  }
+});
+
+$('new-invoice').onclick = () => {
+  const n = $('number-input').value, num = parseInt(n, 10);
+  $('number-input').value = isNaN(num) ? '' : String(num + 1);
+  ['client-name-input','client-address-input','client-postcode-input'].forEach(k => $(k).value = '');
+  rows.innerHTML = ''; addNewTableRow(); refresh(); store(); scrollTo(0,0);
+};
+
+// Turn the invoice into a picture (placeholders and input boxes hidden while capturing)
+const capture = async () => {
+  const area = $('capture-area');
+  area.classList.add('capturing');
+  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  try { return await html2canvas(area, {scale: 2, backgroundColor: '#fff', windowWidth: 800}); }
+  finally { area.classList.remove('capturing'); }
+};
+
+const showPicture = c => { $('im').src = c.toDataURL('image/png'); $('m').classList.add('on'); };
+$('mc').onclick = () => $('m').classList.remove('on');
+
+// Hands the file to the phone's share sheet (that's where "Save Image" lives). Returns false if unsupported.
+const share = async file => {
+  try {
+    if (navigator.canShare && navigator.canShare({files: [file]})) { await navigator.share({files: [file]}); return true; }
+  } catch(e) { if (e && e.name === 'AbortError') return true; }
+  return false;
+};
+const fname = ext => 'invoice-' + ($('number-input').value || 'draft') + '.' + ext;
+
+$('save-photo').onclick = async () => {
+  store();
+  const c = await capture();
+  const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+  if (!(await share(new File([blob], fname('png'), {type: 'image/png'})))) showPicture(c);
+};
+
+$('save-pdf').onclick = async () => {
+  store();
+  const c = await capture();
+  const {jsPDF} = window.jspdf;
+  const pdf = new jsPDF('p', 'mm', 'a4');
+  const pw = pdf.internal.pageSize.getWidth(), ph = pdf.internal.pageSize.getHeight();
+  let w = pw, h = c.height * pw / c.width;
+  if (h > ph) { w = w * ph / h; h = ph; }
+  pdf.addImage(c.toDataURL('image/png'), 'PNG', 0, 0, w, h);
+  const file = new File([pdf.output('blob')], fname('pdf'), {type: 'application/pdf'});
+  if (!(await share(file))) showPicture(c);
+};
+
+load();
+</script>
+
+
+</body></html>
